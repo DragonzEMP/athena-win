@@ -15,19 +15,25 @@
         "label": "main",
         "title": "Athena",
         "url": "index.html",
-        "width": 380,
-        "height": 520,
+        "width": 920,
+        "height": 640,
         "resizable": true,
         "fullscreen": false,
         "decorations": false,
         "transparent": true,
         "shadow": false,
+        "visible": true,
+        "focus": true,
         "noRedirectionBitmap": true,
         "center": true
       }
     ],
     "security": {
-      "csp": null
+      "csp": null,
+      "assetProtocol": {
+        "enable": true,
+        "scope": ["$APPDATA/artwork/**"]
+      }
     }
   },
   "bundle": {

@@ -35,7 +35,17 @@ npm run tauri build    # Windows NSIS installer
 |------|--------|---------|
 | `index.html` | `src/main.tsx` | Main Athena player window |
 | `overlay.html` | `src/overlay.tsx` | Neon glow overlay (Phase 1) |
-| `screensaver.html` | `src/screensaver.tsx` | Kinetic lyrics / clock (Phase 1) |
+| `screensaver.html` | `src/screensaver.tsx` | Kinetic lyrics / clock |
+
+## Phase 2 — Media & lyrics
+
+- **System media (SMTC):** works with Spotify Desktop, Chrome/Edge/YouTube, and other players with no API keys.
+- **Spotify Web API:** create an app at [Spotify Developer Dashboard](https://developer.spotify.com/dashboard), add redirect URI `http://127.0.0.1:4180/callback`, paste the Client ID in Settings → Spotify → Connect.
+- **YouTube Music:** run [YTMDesktop](https://github.com/ytmdesktop/ytmdesktop) with **Settings → Integration → Companion Server** enabled, then Connect in Athena Settings.
+- **WS bridge:** optional companions may push `NowPlaying` JSON to `ws://127.0.0.1:4181`.
+- **Lyrics:** fetched from [LRCLIB](https://lrclib.net) and cached under `%APPDATA%\com.dragonzemp.athena\lyrics\`.
+
+Copy [`.env.example`](.env.example) to `.env` only for optional local `ATHENA_SPOTIFY_CLIENT_ID`; tokens are stored with DPAPI and never committed.
 
 ## License
 

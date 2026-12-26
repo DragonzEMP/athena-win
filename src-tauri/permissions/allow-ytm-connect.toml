@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-ytm-connect"
+description = "Enables the ytm_connect command."
+commands.allow = ["ytm_connect"]

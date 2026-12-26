@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-media-next"
+description = "Enables the media_next command."
+commands.allow = ["media_next"]

@@ -18,6 +18,17 @@
     "allow-subscribe-audio-frames",
     "allow-set-overlay-enabled",
     "allow-open-screensaver",
-    "allow-close-screensaver"
+    "allow-close-screensaver",
+    "allow-get-now-playing",
+    "allow-get-media-status",
+    "allow-media-play-pause",
+    "allow-media-next",
+    "allow-media-previous",
+    "allow-spotify-connect",
+    "allow-spotify-disconnect",
+    "allow-ytm-connect",
+    "allow-ytm-disconnect",
+    "allow-get-lyrics",
+    "core:window:allow-set-size"
   ]
 }

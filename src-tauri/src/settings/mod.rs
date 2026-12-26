@@ -6,14 +6,35 @@ use serde::{Deserialize, Serialize};
 use tauri::{AppHandle, Emitter, Manager};
 use thiserror::Error;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum PlayerMode {
+    Compact,
+    Visualizer,
+    Lyrics,
+}
+
+impl Default for PlayerMode {
+    fn default() -> Self {
+        Self::Compact
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
+#[serde(rename_all = "camelCase", default)]
 pub struct Settings {
     pub overlay_enabled: bool,
     pub glow_intensity: f32,
     pub glow_color: String,
+    pub glow_thickness: f32,
+    pub glow_blur: f32,
+    pub glow_reactivity: f32,
+    pub auto_color_from_artwork: bool,
     pub clock_24h: bool,
     pub start_overlay_on_launch: bool,
+    pub player_mode: PlayerMode,
+    #[serde(default)]
+    pub spotify_client_id: String,
 }
 
 impl Default for Settings {
@@ -22,8 +43,14 @@ impl Default for Settings {
             overlay_enabled: true,
             glow_intensity: 0.75,
             glow_color: "#22d3ee".to_string(),
+            glow_thickness: 0.5,
+            glow_blur: 0.5,
+            glow_reactivity: 0.7,
+            auto_color_from_artwork: true,
             clock_24h: true,
             start_overlay_on_launch: true,
+            player_mode: PlayerMode::default(),
+            spotify_client_id: String::new(),
         }
     }
 }
@@ -35,8 +62,14 @@ pub struct SettingsPatch {
     pub overlay_enabled: Option<bool>,
     pub glow_intensity: Option<f32>,
     pub glow_color: Option<String>,
+    pub glow_thickness: Option<f32>,
+    pub glow_blur: Option<f32>,
+    pub glow_reactivity: Option<f32>,
+    pub auto_color_from_artwork: Option<bool>,
     pub clock_24h: Option<bool>,
     pub start_overlay_on_launch: Option<bool>,
+    pub player_mode: Option<PlayerMode>,
+    pub spotify_client_id: Option<String>,
 }
 
 #[derive(Error, Debug)]
@@ -95,6 +128,24 @@ impl SettingsStore {
             }
             if let Some(v) = patch.glow_color {
                 guard.glow_color = v;
+            }
+            if let Some(v) = patch.glow_thickness {
+                guard.glow_thickness = v.clamp(0.0, 1.0);
+            }
+            if let Some(v) = patch.glow_blur {
+                guard.glow_blur = v.clamp(0.0, 1.0);
+            }
+            if let Some(v) = patch.glow_reactivity {
+                guard.glow_reactivity = v.clamp(0.0, 1.0);
+            }
+            if let Some(v) = patch.auto_color_from_artwork {
+                guard.auto_color_from_artwork = v;
+            }
+            if let Some(v) = patch.player_mode {
+                guard.player_mode = v;
+            }
+            if let Some(v) = patch.spotify_client_id {
+                guard.spotify_client_id = v;
             }
             if let Some(v) = patch.clock_24h {
                 guard.clock_24h = v;

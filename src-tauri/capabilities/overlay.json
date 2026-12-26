@@ -6,6 +6,7 @@
   "permissions": [
     "core:event:allow-listen",
     "allow-get-settings",
-    "allow-subscribe-audio-frames"
+    "allow-subscribe-audio-frames",
+    "allow-get-now-playing"
   ]
 }

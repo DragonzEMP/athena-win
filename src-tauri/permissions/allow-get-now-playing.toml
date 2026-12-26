@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-get-now-playing"
+description = "Enables the get_now_playing command."
+commands.allow = ["get_now_playing"]

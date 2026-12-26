@@ -10,7 +10,7 @@ use rtrb::RingBuffer;
 
 use super::AudioStatus;
 
-const RING_CAPACITY: usize = 32768;
+pub const RING_CAPACITY: usize = 32768;
 
 pub struct AudioShared {
     pub sample_rate: AtomicU32,
@@ -77,6 +77,15 @@ impl CaptureService {
 
     pub fn pop_sample(&self) -> Option<f32> {
         self.consumer.lock().as_mut()?.pop().ok()
+    }
+
+    /// Prevent ring overruns from stalling capture when FFT briefly lags.
+    pub fn discard_backlog(&self, max_queued: usize) {
+        if let Some(consumer) = self.consumer.lock().as_mut() {
+            while consumer.slots() > max_queued {
+                let _ = consumer.pop();
+            }
+        }
     }
 
     pub fn sample_rate(&self) -> u32 {

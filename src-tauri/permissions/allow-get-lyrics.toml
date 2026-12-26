@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-get-lyrics"
+description = "Enables the get_lyrics command."
+commands.allow = ["get_lyrics"]

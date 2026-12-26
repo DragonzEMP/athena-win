@@ -2,7 +2,6 @@ use std::collections::HashMap;
 
 use parking_lot::Mutex;
 use tauri::ipc::{Channel, InvokeResponseBody};
-use tauri::{AppHandle, Manager};
 
 use super::frame::AudioFrame;
 
@@ -21,24 +20,28 @@ impl FramePublisher {
         self.subscribers.lock().insert(label, channel);
     }
 
-    pub fn publish(&self, app: &AppHandle, frame: &AudioFrame) {
-        let mut dead = Vec::new();
-        {
+    pub fn unsubscribe(&self, label: &str) {
+        self.subscribers.lock().remove(label);
+    }
+
+    pub fn publish(&self, frame: &AudioFrame) {
+        let bytes = frame.pack().to_vec();
+        let targets: Vec<(String, Channel)> = {
             let subs = self.subscribers.lock();
-            for (label, channel) in subs.iter() {
-                let visible = app
-                    .get_webview_window(label)
-                    .map(|w| w.is_visible().unwrap_or(false))
-                    .unwrap_or(false);
-                if !visible {
-                    continue;
-                }
-                let body = InvokeResponseBody::Raw(frame.pack().to_vec());
-                if channel.send(body).is_err() {
-                    dead.push(label.clone());
-                }
+            subs.iter()
+                .map(|(label, channel)| (label.clone(), channel.clone()))
+                .collect()
+        };
+
+        let mut dead = Vec::new();
+        for (label, channel) in targets {
+            let body = InvokeResponseBody::Raw(bytes.clone());
+            if channel.send(body).is_err() {
+                eprintln!("[athena:audio] channel send failed for window {label}");
+                dead.push(label);
             }
         }
+
         if !dead.is_empty() {
             let mut subs = self.subscribers.lock();
             for label in dead {

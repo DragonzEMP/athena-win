@@ -1,7 +1,10 @@
+use std::thread;
+use std::time::Duration;
+
 use tauri::{
     menu::{Menu, MenuItem},
     tray::{MouseButton, TrayIconBuilder, TrayIconEvent},
-    App, AppHandle, Manager, WebviewUrl, WebviewWindowBuilder,
+    App, AppHandle, Emitter, Manager, WebviewUrl, WebviewWindowBuilder,
 };
 
 use crate::settings::Settings;
@@ -9,20 +12,19 @@ use crate::settings::Settings;
 const OVERLAY_LABEL: &str = "overlay";
 const SCREENSAVER_LABEL: &str = "screensaver";
 
-pub fn setup_secondary_windows(app: &App, settings: &Settings) -> tauri::Result<()> {
-    create_overlay_window(app.handle(), settings)?;
+pub fn setup_secondary_windows(app: &App, _settings: &Settings) -> tauri::Result<()> {
+    create_overlay_window(app.handle())?;
     create_screensaver_window(app.handle())?;
     Ok(())
 }
 
-pub fn create_overlay_window(app: &AppHandle, settings: &Settings) -> tauri::Result<()> {
+pub fn create_overlay_window(app: &AppHandle) -> tauri::Result<()> {
     if app.get_webview_window(OVERLAY_LABEL).is_some() {
         return Ok(());
     }
 
     let (width, height, x, y) = monitor_geometry(app)?;
 
-    let visible = settings.overlay_enabled && settings.start_overlay_on_launch;
     let builder = WebviewWindowBuilder::new(app, OVERLAY_LABEL, WebviewUrl::App("overlay.html".into()))
         .title("Athena Overlay")
         .decorations(false)
@@ -32,18 +34,20 @@ pub fn create_overlay_window(app: &AppHandle, settings: &Settings) -> tauri::Res
         .skip_taskbar(true)
         .focused(false)
         .focusable(false)
-        .visible(visible)
+        .visible(false)
         .resizable(false)
-        .no_redirection_bitmap(true)
         .inner_size(width, height)
         .position(x, y);
 
     let window = builder.build()?;
-    let _ = window.set_ignore_cursor_events(true);
-    if visible {
-        let _ = window.set_always_on_top(true);
-    }
+    apply_overlay_pass_through(&window);
     Ok(())
+}
+
+fn apply_overlay_pass_through(
+    window: &tauri::WebviewWindow,
+) {
+    let _ = window.set_ignore_cursor_events(true);
 }
 
 pub fn create_screensaver_window(app: &AppHandle) -> tauri::Result<()> {
@@ -80,13 +84,59 @@ fn monitor_geometry(app: &AppHandle) -> tauri::Result<(f64, f64, f64, f64)> {
 pub fn set_overlay_visible(app: &AppHandle, visible: bool) -> tauri::Result<()> {
     if let Some(w) = app.get_webview_window(OVERLAY_LABEL) {
         if visible {
+            let (width, height, x, y) = monitor_geometry(app)?;
+            let _ = w.set_size(tauri::LogicalSize::new(width, height));
+            let _ = w.set_position(tauri::LogicalPosition::new(x, y));
             let _ = w.show();
             let _ = w.set_always_on_top(true);
-            let _ = w.set_ignore_cursor_events(true);
+            apply_overlay_pass_through(&w);
+            // Overlay is topmost and unfocusable; bring the player forward for dev and first launch.
+            ensure_main_visible(app);
         } else {
             let _ = w.hide();
+            ensure_main_visible(app);
         }
     }
+    Ok(())
+}
+
+/// Show, unminimize, and focus the main player window.
+pub fn ensure_main_visible(app: &AppHandle) {
+    if let Some(main) = app.get_webview_window("main") {
+        let _ = main.unminimize();
+        let _ = main.show();
+        let _ = main.set_focus();
+    }
+}
+
+fn schedule_main_window_focus(app: &AppHandle) {
+    const DELAYS_MS: &[u64] = &[0, 80, 200, 500, 900];
+    for &delay in DELAYS_MS {
+        let app_bg = app.clone();
+        thread::spawn(move || {
+            if delay > 0 {
+                thread::sleep(Duration::from_millis(delay));
+            }
+            ensure_main_visible(&app_bg);
+        });
+    }
+}
+
+/// Focus main and optionally show overlay after the player webview can invoke commands.
+pub fn finish_startup(app: &AppHandle, settings: &Settings) -> tauri::Result<()> {
+    schedule_main_window_focus(app);
+
+    let show_overlay = settings.overlay_enabled && settings.start_overlay_on_launch;
+    if show_overlay {
+        let app_bg = app.clone();
+        thread::spawn(move || {
+            thread::sleep(Duration::from_millis(400));
+            let _ = set_overlay_visible(&app_bg, true);
+            thread::sleep(Duration::from_millis(150));
+            ensure_main_visible(&app_bg);
+        });
+    }
+
     Ok(())
 }
 
@@ -95,9 +145,12 @@ pub fn open_screensaver(app: &AppHandle) -> tauri::Result<()> {
         create_screensaver_window(app)?;
     }
     if let Some(w) = app.get_webview_window(SCREENSAVER_LABEL) {
+        let _ = w.unminimize();
+        let _ = w.set_fullscreen(true);
+        let _ = w.set_always_on_top(true);
         let _ = w.show();
         let _ = w.set_focus();
-        let _ = w.set_always_on_top(true);
+        let _ = w.emit("screensaver-opened", ());
     }
     Ok(())
 }
@@ -162,12 +215,9 @@ pub fn toggle_overlay(app: &AppHandle, enabled: bool) -> tauri::Result<()> {
 }
 
 pub fn focus_main_public(app: &AppHandle) {
-    if let Some(w) = app.get_webview_window("main") {
-        let _ = w.show();
-        let _ = w.set_focus();
-    }
+    focus_main(app);
 }
 
 fn focus_main(app: &AppHandle) {
-    focus_main_public(app);
+    ensure_main_visible(app);
 }

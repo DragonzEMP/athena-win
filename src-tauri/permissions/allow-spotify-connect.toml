@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-spotify-connect"
+description = "Enables the spotify_connect command."
+commands.allow = ["spotify_connect"]

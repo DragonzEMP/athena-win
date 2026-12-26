@@ -7,16 +7,17 @@ mod windows;
 
 use std::sync::Arc;
 
-use lyrics::NullLyricsProvider;
-use media::NullMediaProvider;
+use lyrics::LyricsService;
+use media::MediaHub;
 use settings::SettingsStore;
 use tauri::{Manager, WindowEvent};
 
 pub struct AppState {
-    pub settings: SettingsStore,
+    _runtime: tokio::runtime::Runtime,
+    pub settings: Arc<SettingsStore>,
     pub audio: Arc<audio::AudioEngine>,
-    pub _media: NullMediaProvider,
-    pub _lyrics: NullLyricsProvider,
+    pub media: Arc<MediaHub>,
+    pub lyrics: Arc<LyricsService>,
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -33,17 +34,32 @@ pub fn run() {
     builder
         .plugin(tauri_plugin_opener::init())
         .setup(|app| {
-            let settings_store = SettingsStore::load(app.handle())?;
+            let runtime = tokio::runtime::Builder::new_multi_thread()
+                .enable_all()
+                .thread_name("athena-media")
+                .build()
+                .expect("tokio runtime");
+            media::runtime::init(runtime.handle().clone());
+            let settings_store = Arc::new(SettingsStore::load(app.handle())?);
             let settings = settings_store.get();
-            windows::setup_secondary_windows(app, &settings)?;
             let audio = audio::AudioEngine::start(app.handle().clone());
+            let lyrics = LyricsService::new(app.handle().clone());
+            let media = MediaHub::start(
+                app.handle().clone(),
+                settings_store.clone(),
+                lyrics.clone(),
+            );
             app.manage(AppState {
-                settings: settings_store,
+                _runtime: runtime,
+                settings: settings_store.clone(),
                 audio,
-                _media: NullMediaProvider,
-                _lyrics: NullLyricsProvider,
+                media,
+                lyrics,
             });
+            windows::ensure_main_visible(app.handle());
+            windows::setup_secondary_windows(app, &settings)?;
             windows::setup_tray(app.handle())?;
+            windows::finish_startup(app.handle(), &settings)?;
             Ok(())
         })
         .on_window_event(|window, event| {
@@ -59,9 +75,20 @@ pub fn run() {
             commands::set_settings,
             commands::audio_status,
             commands::subscribe_audio_frames,
+            commands::unsubscribe_audio_frames,
             commands::set_overlay_enabled,
             commands::open_screensaver,
             commands::close_screensaver,
+            commands::get_now_playing,
+            commands::get_media_status,
+            commands::media_play_pause,
+            commands::media_next,
+            commands::media_previous,
+            commands::spotify_connect,
+            commands::spotify_disconnect,
+            commands::ytm_connect,
+            commands::ytm_disconnect,
+            commands::get_lyrics,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

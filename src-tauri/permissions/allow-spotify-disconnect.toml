@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-spotify-disconnect"
+description = "Enables the spotify_disconnect command."
+commands.allow = ["spotify_disconnect"]

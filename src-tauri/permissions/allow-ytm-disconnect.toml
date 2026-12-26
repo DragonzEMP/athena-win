@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-ytm-disconnect"
+description = "Enables the ytm_disconnect command."
+commands.allow = ["ytm_disconnect"]

@@ -1,7 +1,12 @@
+import { AudioFrameProvider } from "./hooks/AudioFrameContext";
 import { PlayerApp } from "./windows/player/PlayerApp";
 
 function App() {
-  return <PlayerApp />;
+  return (
+    <AudioFrameProvider>
+      <PlayerApp />
+    </AudioFrameProvider>
+  );
 }
 
 export default App;

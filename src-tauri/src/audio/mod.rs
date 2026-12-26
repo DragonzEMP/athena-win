@@ -65,12 +65,16 @@ impl AudioEngine {
         self.publisher.subscribe(label, channel);
     }
 
+    pub fn unsubscribe(&self, label: &str) {
+        self.publisher.unsubscribe(label);
+    }
+
     pub fn latest_frame(&self) -> AudioFrame {
         *self.latest.lock()
     }
 }
 
-fn analysis_loop(app: AppHandle, engine: Arc<AudioEngine>, capture: Arc<CaptureService>) {
+fn analysis_loop(_app: AppHandle, engine: Arc<AudioEngine>, capture: Arc<CaptureService>) {
     let mut fft = fft::FftEngine::new();
     let mut bands = BandEnergies::new();
     let mut beat = beat::BeatDetector::new(48_000);
@@ -79,6 +83,7 @@ fn analysis_loop(app: AppHandle, engine: Arc<AudioEngine>, capture: Arc<CaptureS
     let mut last_tick = Instant::now();
 
     loop {
+        capture.discard_backlog(capture::RING_CAPACITY / 2);
         while let Some(s) = capture.pop_sample() {
             sample_buf.push(s);
             if sample_buf.len() > FFT_SIZE * 4 {
@@ -129,6 +134,6 @@ fn analysis_loop(app: AppHandle, engine: Arc<AudioEngine>, capture: Arc<CaptureS
             beat_flag,
         };
         *engine.latest.lock() = frame;
-        engine.publisher.publish(&app, &frame);
+        engine.publisher.publish(&frame);
     }
 }

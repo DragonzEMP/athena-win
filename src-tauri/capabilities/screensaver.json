@@ -7,6 +7,8 @@
     "core:event:allow-listen",
     "allow-get-settings",
     "allow-subscribe-audio-frames",
-    "allow-close-screensaver"
+    "allow-close-screensaver",
+    "allow-get-now-playing",
+    "allow-get-lyrics"
   ]
 }

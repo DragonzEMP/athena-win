@@ -13,7 +13,7 @@ crate-type = ["staticlib", "cdylib", "rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = ["tray-icon", "image-png"] }
+tauri = { version = "2", features = ["protocol-asset", "tray-icon", "image-png"] }
 tauri-plugin-opener = "2"
 tauri-plugin-single-instance = "2"
 serde = { version = "1", features = ["derive"] }
@@ -24,6 +24,26 @@ realfft = "3"
 rtrb = "0.3"
 parking_lot = "0.12"
 thiserror = "2"
+tokio = { version = "1", features = ["rt-multi-thread", "time", "net", "sync", "macros", "io-util"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "rustls-tls"] }
+windows = { version = "0.61", features = [
+  "Media_Control",
+  "Foundation",
+  "Foundation_Collections",
+  "Storage_Streams",
+  "Win32_System_Com",
+  "Win32_Security_Cryptography",
+  "Win32_Foundation",
+] }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp"] }
+sha2 = "0.10"
+base64 = "0.22"
+rand = "0.8"
+urlencoding = "2"
+serde_yaml = "0.9"
+tokio-tungstenite = "0.26"
+futures-util = "0.3"
+hex = "0.4"
 
 [profile.release]
 codegen-units = 1

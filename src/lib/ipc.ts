@@ -1,13 +1,23 @@
 import { invoke } from "@tauri-apps/api/core";
 
 import type { AudioStatus } from "../types/audio";
+import type { LyricTimeline } from "../types/lyrics";
+import type { MediaStatus, NowPlaying } from "../types/media";
+
+export type PlayerMode = "compact" | "visualizer" | "lyrics";
 
 export interface Settings {
   overlayEnabled: boolean;
   glowIntensity: number;
   glowColor: string;
+  glowThickness: number;
+  glowBlur: number;
+  glowReactivity: number;
+  autoColorFromArtwork: boolean;
   clock24h: boolean;
   startOverlayOnLaunch: boolean;
+  playerMode: PlayerMode;
+  spotifyClientId: string;
 }
 
 export type SettingsPatch = Partial<Settings>;
@@ -34,4 +44,44 @@ export function openScreensaver(): Promise<void> {
 
 export function closeScreensaver(): Promise<void> {
   return invoke("close_screensaver");
+}
+
+export function getNowPlaying(): Promise<NowPlaying> {
+  return invoke<NowPlaying>("get_now_playing");
+}
+
+export function getMediaStatus(): Promise<MediaStatus> {
+  return invoke<MediaStatus>("get_media_status");
+}
+
+export function mediaPlayPause(): Promise<void> {
+  return invoke("media_play_pause");
+}
+
+export function mediaNext(): Promise<void> {
+  return invoke("media_next");
+}
+
+export function mediaPrevious(): Promise<void> {
+  return invoke("media_previous");
+}
+
+export function spotifyConnect(): Promise<void> {
+  return invoke("spotify_connect");
+}
+
+export function spotifyDisconnect(): Promise<void> {
+  return invoke("spotify_disconnect");
+}
+
+export function ytmConnect(): Promise<void> {
+  return invoke("ytm_connect");
+}
+
+export function ytmDisconnect(): Promise<void> {
+  return invoke("ytm_disconnect");
+}
+
+export function getLyrics(): Promise<LyricTimeline> {
+  return invoke<LyricTimeline>("get_lyrics");
 }

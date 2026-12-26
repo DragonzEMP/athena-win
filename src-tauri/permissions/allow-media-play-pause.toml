@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-media-play-pause"
+description = "Enables the media_play_pause command."
+commands.allow = ["media_play_pause"]

@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-get-media-status"
+description = "Enables the get_media_status command."
+commands.allow = ["get_media_status"]

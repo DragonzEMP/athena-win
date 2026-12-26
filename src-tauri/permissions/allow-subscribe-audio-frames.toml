@@ -1,4 +1,4 @@
 [[permission]]
 identifier = "allow-subscribe-audio-frames"
-description = "Enables the subscribe_audio_frames command."
-commands.allow = ["subscribe_audio_frames"]
+description = "Enables audio frame channel subscribe and unsubscribe."
+commands.allow = ["subscribe_audio_frames", "unsubscribe_audio_frames"]
