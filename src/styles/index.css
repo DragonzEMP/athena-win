@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+/* Athena dark-glass design tokens (Phase 0) */
+@theme {
+  --color-athena-surface: oklch(0.16 0.02 265 / 72%);
+  --color-athena-surface-elevated: oklch(0.22 0.025 265 / 80%);
+  --color-athena-border: oklch(0.55 0.04 265 / 18%);
+  --color-athena-text: oklch(0.94 0.01 265);
+  --color-athena-text-muted: oklch(0.72 0.02 265);
+  --color-athena-accent: oklch(0.78 0.18 195);
+  --color-athena-accent-glow: oklch(0.72 0.22 330);
+  --font-athena: "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+}
+
+:root {
+  --athena-glass-blur: 20px;
+  --athena-radius-lg: 16px;
+  --athena-radius-md: 10px;
+  --athena-shadow: 0 8px 32px oklch(0 0 0 / 45%);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: var(--font-athena);
+  color: var(--color-athena-text);
+  background: oklch(0.12 0.02 265);
+  -webkit-font-smoothing: antialiased;
+}
+
+.athena-glass {
+  background: var(--color-athena-surface);
+  border: 1px solid var(--color-athena-border);
+  border-radius: var(--athena-radius-lg);
+  box-shadow: var(--athena-shadow);
+  backdrop-filter: blur(var(--athena-glass-blur));
+}
+
+/* Overlay / screensaver shells use transparent page background */
+body[data-athena-window="overlay"],
+body[data-athena-window="screensaver"] {
+  background: transparent;
+}
