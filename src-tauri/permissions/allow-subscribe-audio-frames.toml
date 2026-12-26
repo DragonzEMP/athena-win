@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-subscribe-audio-frames"
+description = "Enables the subscribe_audio_frames command."
+commands.allow = ["subscribe_audio_frames"]

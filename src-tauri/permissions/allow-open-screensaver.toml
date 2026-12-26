@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-open-screensaver"
+description = "Enables the open_screensaver command."
+commands.allow = ["open_screensaver"]

@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-set-overlay-enabled"
+description = "Enables the set_overlay_enabled command."
+commands.allow = ["set_overlay_enabled"]

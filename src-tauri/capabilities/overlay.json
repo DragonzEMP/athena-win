@@ -1,0 +1,11 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "overlay-capability",
+  "description": "Transparent neon glow overlay",
+  "windows": ["overlay"],
+  "permissions": [
+    "core:event:allow-listen",
+    "allow-get-settings",
+    "allow-subscribe-audio-frames"
+  ]
+}

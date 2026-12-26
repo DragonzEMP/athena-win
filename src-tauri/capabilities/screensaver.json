@@ -1,0 +1,12 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "screensaver-capability",
+  "description": "Fullscreen kinetic lyrics / clock screensaver",
+  "windows": ["screensaver"],
+  "permissions": [
+    "core:event:allow-listen",
+    "allow-get-settings",
+    "allow-subscribe-audio-frames",
+    "allow-close-screensaver"
+  ]
+}

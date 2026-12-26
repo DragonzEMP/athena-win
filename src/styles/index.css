@@ -41,8 +41,14 @@ body {
   backdrop-filter: blur(var(--athena-glass-blur));
 }
 
-/* Overlay / screensaver shells use transparent page background */
+/* Overlay: fully transparent WebView */
 body[data-athena-window="overlay"],
-body[data-athena-window="screensaver"] {
+body[data-athena-window="overlay"] #root,
+html:has(body[data-athena-window="overlay"]) {
   background: transparent;
+}
+
+/* Screensaver: opaque black stage */
+body[data-athena-window="screensaver"] {
+  background: #000000;
 }

@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-close-screensaver"
+description = "Enables the close_screensaver command."
+commands.allow = ["close_screensaver"]

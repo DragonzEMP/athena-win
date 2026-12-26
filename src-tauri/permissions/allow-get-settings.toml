@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-get-settings"
+description = "Enables the get_settings command."
+commands.allow = ["get_settings"]
