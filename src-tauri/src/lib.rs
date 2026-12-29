@@ -26,9 +26,11 @@ pub fn run() {
 
     #[cfg(desktop)]
     {
-        builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
-            windows::focus_main_public(app);
-        }));
+        builder = builder
+            .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+                windows::focus_main_public(app);
+            }))
+            .plugin(tauri_plugin_autostart::Builder::new().build());
     }
 
     builder

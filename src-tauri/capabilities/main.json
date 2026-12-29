@@ -12,6 +12,7 @@
     "core:window:allow-set-focus",
     "core:event:allow-listen",
     "opener:default",
+    "autostart:default",
     "allow-get-settings",
     "allow-set-settings",
     "allow-audio-status",

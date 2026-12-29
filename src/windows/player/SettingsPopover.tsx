@@ -1,5 +1,6 @@
 import { useEffect, useId, useState, type ReactNode } from "react";
 
+import { queryAutostartEnabled, setAutostartEnabled } from "../../lib/autostart";
 import { openScreensaver, setOverlayEnabled } from "../../lib/ipc";
 import type { AudioFrame, AudioStatus } from "../../types/audio";
 import type { MediaStatus } from "../../types/media";
@@ -53,6 +54,26 @@ export function SettingsPopover({
   const ytmConnected = mediaStatus?.ytm.connected ?? false;
   const frame = audioFrame;
   const accent = settings.glowColor;
+
+  const [autostartEnabled, setAutostartEnabledState] = useState(false);
+  const [autostartAvailable, setAutostartAvailable] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    let cancelled = false;
+    void queryAutostartEnabled().then((enabled) => {
+      if (cancelled) return;
+      if (enabled === null) {
+        setAutostartAvailable(false);
+        return;
+      }
+      setAutostartAvailable(true);
+      setAutostartEnabledState(enabled);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [open]);
 
   useEffect(() => {
     if (!open) return;
@@ -163,6 +184,18 @@ export function SettingsPopover({
               checked={settings.startOverlayOnLaunch}
               onChange={(v) => onPatch({ startOverlayOnLaunch: v })}
             />
+
+            {autostartAvailable ? (
+              <ToggleRow
+                label="Launch at Windows startup"
+                checked={autostartEnabled}
+                onChange={(v) => {
+                  void setAutostartEnabled(v).then((ok) => {
+                    if (ok) setAutostartEnabledState(v);
+                  });
+                }}
+              />
+            ) : null}
 
             <div className="flex items-center justify-between gap-3">
               <span className="text-sm text-white/55">Clock</span>
