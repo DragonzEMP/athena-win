@@ -39,6 +39,7 @@ fn clean_title(raw: &str) -> String {
     if s.is_empty() {
         return s;
     }
+    s = strip_app_site_suffixes(&s);
     loop {
         let next = strip_title_noise_once(&s);
         if next == s {
@@ -47,6 +48,46 @@ fn clean_title(raw: &str) -> String {
         s = next;
     }
     collapse_whitespace(&s)
+}
+
+const APP_SITE_SUFFIX_LABELS: &[&str] = &["lunaria"];
+
+/// Strip trailing app/site labels (`| Lunaria`, `- Lunaria`) from browser/PWA SMTC titles.
+fn strip_app_site_suffixes(s: &str) -> String {
+    let mut buf = s.trim().to_string();
+    loop {
+        let next = strip_app_site_suffixes_once(&buf);
+        if next == buf {
+            break;
+        }
+        buf = next;
+    }
+    buf
+}
+
+fn strip_app_site_suffixes_once(s: &str) -> String {
+    let trimmed = s.trim();
+    for label in APP_SITE_SUFFIX_LABELS {
+        for sep in [" | ", " - ", " – ", " — "] {
+            let needle = format!("{sep}{label}");
+            if let Some(idx) = find_insensitive_trailing(trimmed, &needle) {
+                let left = trimmed[..idx].trim();
+                if !left.is_empty() {
+                    return left.to_string();
+                }
+            }
+        }
+    }
+    trimmed.to_string()
+}
+
+fn find_insensitive_trailing(haystack: &str, needle: &str) -> Option<usize> {
+    if needle.is_empty() || haystack.len() < needle.len() {
+        return None;
+    }
+    let h = haystack.to_ascii_lowercase();
+    let n = needle.to_ascii_lowercase();
+    h.rfind(&n)
 }
 
 fn strip_title_noise_once(s: &str) -> String {
@@ -215,5 +256,12 @@ mod tests {
         let (track, artist) = normalize_lookup("Not Afraid", "Eminem");
         assert_eq!(artist, "Eminem");
         assert_eq!(track, "Not Afraid");
+    }
+
+    #[test]
+    fn strips_lunaria_app_suffix_and_splits_artist() {
+        let (track, artist) = normalize_lookup("Adele - Hello | Lunaria", "");
+        assert_eq!(artist, "Adele");
+        assert_eq!(track, "Hello");
     }
 }

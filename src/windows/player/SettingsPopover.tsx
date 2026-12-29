@@ -3,7 +3,7 @@ import { useEffect, useId, useState, type ReactNode } from "react";
 import { queryAutostartEnabled, setAutostartEnabled } from "../../lib/autostart";
 import { openScreensaver, setOverlayEnabled } from "../../lib/ipc";
 import type { AudioFrame, AudioStatus } from "../../types/audio";
-import type { MediaStatus } from "../../types/media";
+import type { MediaStatus, NowPlaying } from "../../types/media";
 import type { Settings } from "../../lib/ipc";
 import { GlowColorPicker } from "./GlowColorPicker";
 import { MeterBar } from "./MeterBar";
@@ -13,6 +13,7 @@ const DRAWER_WIDTH = "min(19rem, 88vw)";
 interface SettingsPopoverProps {
   open: boolean;
   settings: Settings;
+  nowPlaying: NowPlaying | null;
   mediaStatus: MediaStatus | null;
   audioStatus: AudioStatus | null;
   audioFrame: AudioFrame | null;
@@ -30,6 +31,7 @@ interface SettingsPopoverProps {
 export function SettingsPopover({
   open,
   settings,
+  nowPlaying,
   mediaStatus,
   audioStatus,
   audioFrame,
@@ -197,6 +199,34 @@ export function SettingsPopover({
               />
             ) : null}
 
+            <div className="space-y-1.5">
+              <span className="text-sm text-white/55">Screensaver monitor</span>
+              <div className="athena-glass-pill flex flex-wrap gap-0.5 p-0.5">
+                <MonitorTargetButton
+                  active={(settings.monitorTarget ?? "primary") === "primary"}
+                  onClick={() => onPatch({ monitorTarget: "primary" })}
+                >
+                  Primary
+                </MonitorTargetButton>
+                <MonitorTargetButton
+                  active={(settings.monitorTarget ?? "primary") === "cursor"}
+                  onClick={() => onPatch({ monitorTarget: "cursor" })}
+                >
+                  Cursor
+                </MonitorTargetButton>
+                <MonitorTargetButton
+                  active={(settings.monitorTarget ?? "primary") === "all"}
+                  onClick={() => onPatch({ monitorTarget: "all" })}
+                >
+                  All
+                </MonitorTargetButton>
+              </div>
+              <p className="text-[10px] leading-relaxed text-white/32">
+                Overlay uses the same target. All: clock + lyrics on primary, neon blackout on other
+                displays.
+              </p>
+            </div>
+
             <div className="flex items-center justify-between gap-3">
               <span className="text-sm text-white/55">Clock</span>
               <div className="athena-glass-pill flex gap-0.5 p-0.5">
@@ -282,6 +312,7 @@ export function SettingsPopover({
 
           <CollapsibleSection title="Audio diagnostics" defaultOpen={false}>
             <div className="space-y-3">
+              <SmtcMetadataPanel nowPlaying={nowPlaying} />
               <p className="text-sm text-white/75">
                 {capturing ? "Listening (WASAPI loopback)" : "Idle / unavailable"}
               </p>
@@ -301,6 +332,51 @@ export function SettingsPopover({
           </CollapsibleSection>
         </div>
       </aside>
+    </div>
+  );
+}
+
+function formatMs(ms: number | undefined): string {
+  if (ms == null || ms === 0) return "—";
+  const sec = Math.floor(ms / 1000);
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${m}:${s.toString().padStart(2, "0")}`;
+}
+
+function SmtcMetadataPanel({ nowPlaying }: { nowPlaying: NowPlaying | null }) {
+  if (!nowPlaying?.title) {
+    return (
+      <p className="text-[11px] text-white/40">Now playing: no SMTC session detected.</p>
+    );
+  }
+  const art = nowPlaying.artworkPath ? "yes" : "no";
+  return (
+    <div className="rounded-lg border border-white/8 bg-black/35 px-2.5 py-2 font-mono text-[10px] leading-relaxed text-white/50">
+      <p>
+        <span className="text-white/30">source</span> {nowPlaying.source}
+        {nowPlaying.isPlaying ? " · playing" : " · paused"}
+      </p>
+      {nowPlaying.trackId ? (
+        <p className="break-all">
+          <span className="text-white/30">track_id</span> {nowPlaying.trackId}
+        </p>
+      ) : null}
+      <p className="break-words">
+        <span className="text-white/30">title</span> {nowPlaying.title ?? "—"}
+      </p>
+      <p className="break-words">
+        <span className="text-white/30">artist</span>{" "}
+        {nowPlaying.artist?.trim() ? nowPlaying.artist : "—"}
+      </p>
+      <p>
+        <span className="text-white/30">duration</span> {formatMs(nowPlaying.durationMs)} ·{" "}
+        <span className="text-white/30">pos</span> {formatMs(nowPlaying.positionMs)}
+      </p>
+      <p>
+        <span className="text-white/30">artwork</span> {art}
+        {nowPlaying.accentColor ? ` · accent ${nowPlaying.accentColor}` : ""}
+      </p>
     </div>
   );
 }
@@ -392,6 +468,28 @@ function ClockFormatButton({
       type="button"
       onClick={onClick}
       className={`rounded-[var(--athena-radius-pill)] px-3 py-1 text-[10px] font-medium tracking-wide uppercase transition-colors ${
+        active ? "bg-white/12 text-white" : "text-white/40 hover:text-white/65"
+      }`}
+    >
+      {children}
+    </button>
+  );
+}
+
+function MonitorTargetButton({
+  children,
+  active,
+  onClick,
+}: {
+  children: ReactNode;
+  active: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`rounded-[var(--athena-radius-pill)] px-2.5 py-1 text-[10px] font-medium tracking-wide transition-colors ${
         active ? "bg-white/12 text-white" : "text-white/40 hover:text-white/65"
       }`}
     >

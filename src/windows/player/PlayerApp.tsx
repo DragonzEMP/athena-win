@@ -231,6 +231,7 @@ export function PlayerApp() {
       <SettingsPopover
         open={settingsOpen}
         settings={settings}
+        nowPlaying={nowPlaying}
         mediaStatus={mediaStatus}
         audioStatus={status}
         audioFrame={frame}

@@ -6,6 +6,8 @@ import type { MediaStatus, NowPlaying } from "../types/media";
 
 export type PlayerMode = "compact" | "visualizer" | "lyrics";
 
+export type MonitorTarget = "primary" | "cursor" | "all";
+
 export interface Settings {
   overlayEnabled: boolean;
   glowIntensity: number;
@@ -17,6 +19,7 @@ export interface Settings {
   clock24h: boolean;
   startOverlayOnLaunch: boolean;
   playerMode: PlayerMode;
+  monitorTarget: MonitorTarget;
   spotifyClientId: string;
 }
 

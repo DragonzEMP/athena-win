@@ -1,0 +1,21 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "blackout-capability",
+  "description": "Secondary-monitor screensaver blackout (neon bezel only)",
+  "windows": [
+    "screensaver-blackout-0",
+    "screensaver-blackout-1",
+    "screensaver-blackout-2",
+    "screensaver-blackout-3",
+    "screensaver-blackout-4",
+    "screensaver-blackout-5",
+    "screensaver-blackout-6",
+    "screensaver-blackout-7"
+  ],
+  "permissions": [
+    "core:event:allow-listen",
+    "allow-get-settings",
+    "allow-subscribe-audio-frames",
+    "allow-get-now-playing"
+  ]
+}

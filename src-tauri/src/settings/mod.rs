@@ -20,6 +20,21 @@ impl Default for PlayerMode {
     }
 }
 
+/// Which display to use for overlay placement and single-monitor screensaver.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum MonitorTarget {
+    Primary,
+    Cursor,
+    All,
+}
+
+impl Default for MonitorTarget {
+    fn default() -> Self {
+        Self::Primary
+    }
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Settings {
@@ -33,6 +48,8 @@ pub struct Settings {
     pub clock_24h: bool,
     pub start_overlay_on_launch: bool,
     pub player_mode: PlayerMode,
+    #[serde(default)]
+    pub monitor_target: MonitorTarget,
     #[serde(default)]
     pub spotify_client_id: String,
 }
@@ -50,6 +67,7 @@ impl Default for Settings {
             clock_24h: true,
             start_overlay_on_launch: true,
             player_mode: PlayerMode::default(),
+            monitor_target: MonitorTarget::default(),
             spotify_client_id: String::new(),
         }
     }
@@ -69,6 +87,7 @@ pub struct SettingsPatch {
     pub clock_24h: Option<bool>,
     pub start_overlay_on_launch: Option<bool>,
     pub player_mode: Option<PlayerMode>,
+    pub monitor_target: Option<MonitorTarget>,
     pub spotify_client_id: Option<String>,
 }
 
@@ -153,10 +172,16 @@ impl SettingsStore {
             if let Some(v) = patch.start_overlay_on_launch {
                 guard.start_overlay_on_launch = v;
             }
+            if let Some(v) = patch.monitor_target {
+                guard.monitor_target = v;
+            }
         }
         self.save()?;
         let settings = self.get();
         let _ = app.emit("settings-changed", &settings);
+        if patch.monitor_target.is_some() {
+            let _ = crate::windows::sync_overlay_monitor(app);
+        }
         Ok(settings)
     }
 

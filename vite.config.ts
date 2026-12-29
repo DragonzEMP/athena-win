@@ -16,6 +16,7 @@ export default defineConfig(() => ({
         main: "index.html",
         overlay: "overlay.html",
         screensaver: "screensaver.html",
+        blackout: "blackout.html",
       },
     },
   },

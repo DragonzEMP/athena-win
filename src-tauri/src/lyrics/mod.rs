@@ -1,6 +1,6 @@
 mod cache;
 mod lrclib;
-mod normalize;
+pub mod normalize;
 mod parse;
 
 use std::sync::Arc;
@@ -81,7 +81,7 @@ impl LyricsService {
             return Ok(());
         }
         let album = np.album;
-        let duration_ms = np.duration_ms;
+        let duration_ms = np.duration_ms.filter(|ms| *ms > 0);
         let duration_s = duration_ms.map(|ms| ms / 1000);
         let key = cache::cache_key_raw(&title, &artist, duration_s);
         if key == *self.current_key.read() {

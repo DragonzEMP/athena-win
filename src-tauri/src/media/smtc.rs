@@ -137,11 +137,27 @@ fn read_session(
     use windows::Media::Control::GlobalSystemMediaTransportControlsSessionPlaybackStatus;
 
     let props = session.TryGetMediaPropertiesAsync().ok()?.get().ok()?;
-    let title = props.Title().ok()?.to_string();
-    if title.is_empty() {
+    let raw_title = props.Title().ok()?.to_string();
+    if raw_title.trim().is_empty() {
         return None;
     }
-    let artist = props.Artist().ok().map(|s| s.to_string()).unwrap_or_default();
+    let raw_artist = props
+        .Artist()
+        .ok()
+        .map(|s| s.to_string())
+        .unwrap_or_default();
+    let (title, artist) =
+        crate::lyrics::normalize::normalize_lookup(&raw_title, &raw_artist);
+    let title = if title.is_empty() {
+        raw_title.clone()
+    } else {
+        title
+    };
+    let artist = if artist.is_empty() {
+        raw_artist
+    } else {
+        artist
+    };
     let album = props
         .AlbumTitle()
         .ok()
@@ -212,6 +228,7 @@ fn read_session(
     let source = map_source(&source_id);
 
     let track_id = format!("{source_id}|{title}|{artist}");
+    let same_track = prev.track_id.as_deref() == Some(track_id.as_str());
     let (final_position_ms, final_updated_at) = resolve_position_anchor(
         prev,
         &track_id,
@@ -223,8 +240,16 @@ fn read_session(
         source,
         track_id: Some(track_id.clone()),
         title: Some(title.clone()),
-        artist: Some(artist.clone()),
-        album: Some(album.clone()),
+        artist: if artist.trim().is_empty() {
+            None
+        } else {
+            Some(artist.clone())
+        },
+        album: if album.trim().is_empty() {
+            None
+        } else {
+            Some(album.clone())
+        },
         duration_ms,
         position_ms: final_position_ms,
         is_playing,
@@ -232,9 +257,21 @@ fn read_session(
         can_play_pause,
         can_skip_next: can_next,
         can_skip_previous: can_prev,
-        artwork_path: prev.artwork_path.clone(),
-        artwork_url: prev.artwork_url.clone(),
-        accent_color: prev.accent_color.clone(),
+        artwork_path: if same_track {
+            prev.artwork_path.clone()
+        } else {
+            None
+        },
+        artwork_url: if same_track {
+            prev.artwork_url.clone()
+        } else {
+            None
+        },
+        accent_color: if same_track {
+            prev.accent_color.clone()
+        } else {
+            None
+        },
         ..Default::default()
     };
 
@@ -242,10 +279,11 @@ fn read_session(
         if let Ok(stream) = thumb.OpenReadAsync().and_then(|a| a.get()) {
             if let Ok(bytes) = read_stream(&stream) {
                 if !bytes.is_empty() {
+                    let payload = artwork::normalize_image_bytes(&bytes).unwrap_or_else(|| bytes.clone());
                     let sig = signature(&[&title, &artist, &album]);
-                    if let Ok(path) = artwork::write_cached(app, &sig, &bytes) {
+                    if let Ok(path) = artwork::write_cached(app, &sig, &payload) {
                         np.artwork_path = Some(path.to_string_lossy().into_owned());
-                        if let Some(hex) = color::accent_from_image_bytes(&bytes) {
+                        if let Some(hex) = color::accent_from_image_bytes(&payload) {
                             np.accent_color = Some(hex);
                         }
                     }

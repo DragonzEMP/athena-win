@@ -26,7 +26,17 @@ impl LrclibClient {
         if track_name.trim().is_empty() {
             return None;
         }
-        let duration_s = query.duration_ms.map(|ms| (ms / 1000).max(1));
+        let duration_s = query.duration_ms.and_then(|ms| {
+            if ms == 0 {
+                None
+            } else {
+                Some((ms / 1000).max(1))
+            }
+        });
+
+        let from_search = self
+            .fetch_search(&track_name, &artist_name, duration_s)
+            .await;
 
         let from_get = self
             .fetch_get(&track_name, &artist_name, duration_s)
@@ -39,19 +49,22 @@ impl LrclibClient {
             return from_get;
         }
 
-        if let Some(from_search) = self
-            .fetch_search(&track_name, &artist_name, duration_s)
-            .await
+        if from_search
+            .as_ref()
+            .is_some_and(timeline_has_synced_lyrics)
         {
-            if timeline_has_synced_lyrics(&from_search) {
-                return Some(from_search);
-            }
-            if from_get.is_none() {
-                return Some(from_search);
-            }
+            return from_search;
         }
 
-        from_get.filter(|t| !t.lines.is_empty())
+        if from_get.as_ref().is_some_and(|t| !t.lines.is_empty()) {
+            return from_get;
+        }
+
+        if from_search.as_ref().is_some_and(|t| !t.lines.is_empty()) {
+            return from_search;
+        }
+
+        None
     }
 
     async fn fetch_get(
@@ -139,15 +152,34 @@ fn pick_search_record(
     records: Vec<LrclibRecord>,
     duration_s: Option<u64>,
 ) -> Option<LrclibRecord> {
+    if records.is_empty() {
+        return None;
+    }
     let synced: Vec<LrclibRecord> = records
-        .into_iter()
+        .iter()
         .filter(|r| record_has_synced_body(r))
+        .cloned()
         .collect();
-    if synced.is_empty() {
+    if let Some(best) = pick_by_duration(synced, duration_s) {
+        return Some(best);
+    }
+    let plain: Vec<LrclibRecord> = records
+        .into_iter()
+        .filter(|r| {
+            r.plain_lyrics
+                .as_ref()
+                .is_some_and(|s| !s.trim().is_empty())
+        })
+        .collect();
+    pick_by_duration(plain, duration_s)
+}
+
+fn pick_by_duration(candidates: Vec<LrclibRecord>, duration_s: Option<u64>) -> Option<LrclibRecord> {
+    if candidates.is_empty() {
         return None;
     }
     if let Some(target) = duration_s {
-        let within: Vec<_> = synced
+        let within: Vec<_> = candidates
             .iter()
             .filter(|r| duration_close(r.duration, target))
             .collect();
@@ -155,7 +187,7 @@ fn pick_search_record(
             return Some((*best).clone());
         }
     }
-    synced.into_iter().next()
+    candidates.into_iter().next()
 }
 
 fn duration_close(record_duration: Option<u64>, target_s: u64) -> bool {

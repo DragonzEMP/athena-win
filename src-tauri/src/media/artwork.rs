@@ -33,6 +33,22 @@ pub fn cache_path(app: &AppHandle, sig: &str, ext: &str) -> Result<PathBuf, Artw
     Ok(artwork_dir(app)?.join(format!("{sig}.{ext}")))
 }
 
+/// Decode with the image crate and re-encode as PNG when SMTC sends BMP/unknown bytes.
+pub fn normalize_image_bytes(bytes: &[u8]) -> Option<Vec<u8>> {
+    if bytes.is_empty() {
+        return None;
+    }
+    let img = image::load_from_memory(bytes).ok()?;
+    let mut out = Vec::new();
+    let mut cursor = std::io::Cursor::new(&mut out);
+    img.write_to(&mut cursor, image::ImageFormat::Png).ok()?;
+    if out.is_empty() {
+        None
+    } else {
+        Some(out)
+    }
+}
+
 pub fn write_cached(app: &AppHandle, sig: &str, bytes: &[u8]) -> Result<PathBuf, ArtworkError> {
     let ext = detect_ext(bytes);
     let path = cache_path(app, sig, ext)?;
