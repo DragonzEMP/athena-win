@@ -130,15 +130,34 @@ export function SettingsPopover({
           <section className="space-y-4">
             <SectionLabel>Color &amp; glow</SectionLabel>
 
+            <div className="flex items-center justify-between gap-3">
+              <span className="text-sm text-white/55">Glow mode</span>
+              <div className="athena-glass-pill flex gap-0.5 p-0.5">
+                <GlowModeButton
+                  active={!settings.glowRgb}
+                  onClick={() => onPatch({ glowRgb: false })}
+                >
+                  Accent
+                </GlowModeButton>
+                <GlowModeButton
+                  active={settings.glowRgb}
+                  onClick={() => onPatch({ glowRgb: true })}
+                >
+                  RGB
+                </GlowModeButton>
+              </div>
+            </div>
+
             <ToggleRow
               label="Auto color from artwork"
               checked={settings.autoColorFromArtwork}
+              disabled={settings.glowRgb}
               onChange={(v) => onPatch({ autoColorFromArtwork: v })}
             />
 
             <GlowColorPicker
               value={settings.glowColor}
-              disabled={settings.autoColorFromArtwork}
+              disabled={settings.autoColorFromArtwork || settings.glowRgb}
               onChange={(hex) => onPatch({ glowColor: hex })}
             />
 
@@ -215,6 +234,12 @@ export function SettingsPopover({
                   Cursor
                 </MonitorTargetButton>
                 <MonitorTargetButton
+                  active={(settings.monitorTarget ?? "primary") === "secondary"}
+                  onClick={() => onPatch({ monitorTarget: "secondary" })}
+                >
+                  2nd
+                </MonitorTargetButton>
+                <MonitorTargetButton
                   active={(settings.monitorTarget ?? "primary") === "all"}
                   onClick={() => onPatch({ monitorTarget: "all" })}
                 >
@@ -222,7 +247,8 @@ export function SettingsPopover({
                 </MonitorTargetButton>
               </div>
               <p className="text-[10px] leading-relaxed text-white/32">
-                Overlay uses the same target. All: clock + lyrics on primary, neon blackout on other
+                Overlay uses the same target. 2nd is the first non-primary display (falls back to
+                primary if only one monitor). All: clock + lyrics on primary, neon blackout on other
                 displays.
               </p>
             </div>
@@ -392,21 +418,24 @@ function SectionLabel({ children }: { children: ReactNode }) {
 function ToggleRow({
   label,
   checked,
+  disabled,
   onChange,
 }: {
   label: string;
   checked: boolean;
+  disabled?: boolean;
   onChange: (v: boolean) => void;
 }) {
   return (
     <div className="flex items-center justify-between gap-3">
-      <span className="text-sm text-white/55">{label}</span>
+      <span className={`text-sm ${disabled ? "text-white/32" : "text-white/55"}`}>{label}</span>
       <button
         type="button"
         role="switch"
         aria-checked={checked}
+        disabled={disabled}
         onClick={() => onChange(!checked)}
-        className={`relative h-6 w-11 shrink-0 rounded-full transition-colors ${
+        className={`relative h-6 w-11 shrink-0 rounded-full transition-colors disabled:opacity-40 ${
           checked ? "bg-white/25" : "bg-white/10"
         }`}
       >
@@ -451,6 +480,30 @@ function SliderRow({
         style={{ accentColor: accent }}
       />
     </label>
+  );
+}
+
+function GlowModeButton({
+  children,
+  active,
+  onClick,
+}: {
+  children: ReactNode;
+  active: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`rounded-[var(--athena-radius-pill)] px-3 py-1 text-[10px] font-medium tracking-wide uppercase transition-colors ${
+        active
+          ? "bg-white/12 text-white"
+          : "text-white/40 hover:text-white/65"
+      }`}
+    >
+      {children}
+    </button>
   );
 }
 

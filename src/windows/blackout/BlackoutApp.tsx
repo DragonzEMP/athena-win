@@ -3,6 +3,7 @@ import { useAccentColor } from "../../hooks/useAccentColor";
 import { useAudioReactiveGlow } from "../../hooks/useAudioReactiveGlow";
 import { useAudioFrame } from "../../hooks/useAudioFrame";
 import { useNowPlaying } from "../../hooks/useNowPlaying";
+import { useScreensaverDismiss } from "../../hooks/useScreensaverDismiss";
 import { useSettings } from "../../hooks/useSettings";
 
 /** Full-screen black stage + neon bezel for secondary monitors in screensaver "all" mode. */
@@ -14,6 +15,8 @@ export function BlackoutApp() {
   const reactivity = settings?.glowReactivity ?? 0.7;
   const spectrum = useAudioReactiveGlow(frameRef, reactivity);
 
+  useScreensaverDismiss();
+
   const manual = settings?.glowColor ?? "#22d3ee";
   const color =
     settings?.autoColorFromArtwork && nowPlaying?.accentColor
@@ -21,7 +24,7 @@ export function BlackoutApp() {
       : manual;
 
   return (
-    <div className="pointer-events-none fixed inset-0 bg-[#000000]">
+    <div className="fixed inset-0 bg-[#000000]">
       <NeonEdgeGlow
         spectrum={spectrum}
         colorHex={color}
@@ -29,6 +32,7 @@ export function BlackoutApp() {
         thickness={settings?.glowThickness ?? 0.5}
         blurAmt={settings?.glowBlur ?? 0.5}
         reactivity={reactivity}
+        rgbMode={settings?.glowRgb ?? false}
       />
     </div>
   );

@@ -6,7 +6,7 @@ import type { MediaStatus, NowPlaying } from "../types/media";
 
 export type PlayerMode = "compact" | "visualizer" | "lyrics";
 
-export type MonitorTarget = "primary" | "cursor" | "all";
+export type MonitorTarget = "primary" | "cursor" | "secondary" | "all";
 
 export interface Settings {
   overlayEnabled: boolean;
@@ -16,6 +16,7 @@ export interface Settings {
   glowBlur: number;
   glowReactivity: number;
   autoColorFromArtwork: boolean;
+  glowRgb: boolean;
   clock24h: boolean;
   startOverlayOnLaunch: boolean;
   playerMode: PlayerMode;

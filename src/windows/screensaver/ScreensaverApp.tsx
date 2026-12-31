@@ -1,5 +1,4 @@
-import { listen } from "@tauri-apps/api/event";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { ArtworkWash } from "../../components/ArtworkWash";
 import { KineticLyrics } from "../../components/KineticLyrics";
@@ -9,12 +8,9 @@ import { useAudioReactiveGlow } from "../../hooks/useAudioReactiveGlow";
 import { useAudioFrame } from "../../hooks/useAudioFrame";
 import { useLyrics } from "../../hooks/useLyrics";
 import { useNowPlaying } from "../../hooks/useNowPlaying";
+import { useScreensaverDismiss } from "../../hooks/useScreensaverDismiss";
 import { useSettings } from "../../hooks/useSettings";
 import { resolveArtworkSrc } from "../../lib/artworkUrl";
-import { closeScreensaver } from "../../lib/ipc";
-
-const GRACE_MS = 1500;
-const DISMISS_MOVE_PX = 20;
 
 export function ScreensaverApp() {
   const { settings } = useSettings();
@@ -23,74 +19,16 @@ export function ScreensaverApp() {
   const { displayHex } = useAccentColor(nowPlaying?.accentColor);
   const { frameRef } = useAudioFrame();
   const [now, setNow] = useState(() => new Date());
-  const graceUntil = useRef(0);
-  const originRef = useRef<{ x: number; y: number } | null>(null);
   const reactivity = settings?.glowReactivity ?? 0.7;
   const spectrum = useAudioReactiveGlow(frameRef, reactivity);
 
-  const resetDismissState = useCallback(() => {
-    graceUntil.current = performance.now() + GRACE_MS;
-    originRef.current = null;
-  }, []);
+  useScreensaverDismiss();
 
   useEffect(() => {
-    resetDismissState();
     const tick = () => setNow(new Date());
     const id = window.setInterval(tick, 1000);
     return () => window.clearInterval(id);
-  }, [resetDismissState]);
-
-  const dismiss = useCallback(() => {
-    void closeScreensaver();
   }, []);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        e.stopPropagation();
-        dismiss();
-      }
-    };
-
-    const onMove = (e: MouseEvent) => {
-      if (originRef.current === null) {
-        originRef.current = { x: e.clientX, y: e.clientY };
-      }
-      if (performance.now() < graceUntil.current) {
-        return;
-      }
-      const origin = originRef.current;
-      const dx = e.clientX - origin.x;
-      const dy = e.clientY - origin.y;
-      if (Math.hypot(dx, dy) > DISMISS_MOVE_PX) {
-        dismiss();
-      }
-    };
-
-    const onVisibility = () => {
-      if (document.visibilityState === "visible") {
-        resetDismissState();
-      }
-    };
-
-    window.addEventListener("keydown", onKey);
-    window.addEventListener("mousemove", onMove);
-    window.addEventListener("focus", resetDismissState);
-    document.addEventListener("visibilitychange", onVisibility);
-
-    const unlistenOpened = listen("screensaver-opened", () => {
-      resetDismissState();
-    });
-
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      window.removeEventListener("mousemove", onMove);
-      window.removeEventListener("focus", resetDismissState);
-      document.removeEventListener("visibilitychange", onVisibility);
-      void unlistenOpened.then((un) => un());
-    };
-  }, [dismiss, resetDismissState]);
 
   useEffect(() => {
     document.documentElement.style.setProperty(
@@ -130,6 +68,7 @@ export function ScreensaverApp() {
         thickness={settings?.glowThickness ?? 0.5}
         blurAmt={settings?.glowBlur ?? 0.5}
         reactivity={reactivity}
+        rgbMode={settings?.glowRgb ?? false}
       />
 
       <header className="relative z-10 flex shrink-0 flex-col items-center gap-1 pt-10 sm:pt-12">

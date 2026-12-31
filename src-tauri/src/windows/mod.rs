@@ -83,8 +83,20 @@ fn resolve_target_monitor(app: &AppHandle, target: MonitorTarget) -> tauri::Resu
     match target {
         MonitorTarget::Primary => app.primary_monitor(),
         MonitorTarget::Cursor => resolve_cursor_monitor(app),
+        MonitorTarget::Secondary => resolve_secondary_monitor(app),
         MonitorTarget::All => app.primary_monitor(),
     }
+}
+
+fn resolve_secondary_monitor(app: &AppHandle) -> tauri::Result<Option<Monitor>> {
+    let monitors = app.available_monitors()?;
+    let primary = app.primary_monitor()?;
+    if let Some(ref p) = primary {
+        if let Some(sec) = monitors.iter().find(|m| !monitors_equal(p, m)) {
+            return Ok(Some(sec.clone()));
+        }
+    }
+    Ok(primary.or_else(|| monitors.into_iter().next()))
 }
 
 fn resolve_cursor_monitor(app: &AppHandle) -> tauri::Result<Option<Monitor>> {
@@ -142,7 +154,50 @@ fn hide_blackout_windows(app: &AppHandle) {
     for label in app.webview_windows().keys().cloned().collect::<Vec<_>>() {
         if label.starts_with(BLACKOUT_LABEL_PREFIX) {
             if let Some(w) = app.get_webview_window(&label) {
+                let _ = w.set_always_on_top(false);
                 let _ = w.hide();
+            }
+        }
+    }
+}
+
+fn hide_overlay_for_screensaver(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window(OVERLAY_LABEL) {
+        let _ = w.hide();
+    }
+}
+
+fn focus_screensaver_if_visible(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window(SCREENSAVER_LABEL) {
+        if w.is_visible().unwrap_or(false) {
+            let _ = w.set_focus();
+        }
+    }
+}
+
+fn schedule_screensaver_focus(app: &AppHandle) {
+    const DELAYS_MS: &[u64] = &[0, 80, 200, 500, 900];
+    for &delay in DELAYS_MS {
+        let app_bg = app.clone();
+        thread::spawn(move || {
+            if delay > 0 {
+                thread::sleep(Duration::from_millis(delay));
+            }
+            focus_screensaver_if_visible(&app_bg);
+        });
+    }
+}
+
+fn emit_screensaver_opened(app: &AppHandle) {
+    if let Some(w) = app.get_webview_window(SCREENSAVER_LABEL) {
+        let _ = w.emit("screensaver-opened", ());
+    }
+    for label in app.webview_windows().keys().cloned().collect::<Vec<_>>() {
+        if label.starts_with(BLACKOUT_LABEL_PREFIX) {
+            if let Some(w) = app.get_webview_window(&label) {
+                if w.is_visible().unwrap_or(false) {
+                    let _ = w.emit("screensaver-opened", ());
+                }
             }
         }
     }
@@ -152,7 +207,7 @@ fn ensure_blackout_window(app: &AppHandle, index: usize, monitor: &Monitor) -> t
     let label = format!("{BLACKOUT_LABEL_PREFIX}{index}");
     if app.get_webview_window(&label).is_none() {
         let (width, height, x, y) = monitor_logical_rect(monitor);
-        let window = WebviewWindowBuilder::new(app, &label, WebviewUrl::App("blackout.html".into()))
+        WebviewWindowBuilder::new(app, &label, WebviewUrl::App("blackout.html".into()))
             .title("Athena Blackout")
             .decorations(false)
             .transparent(true)
@@ -160,13 +215,12 @@ fn ensure_blackout_window(app: &AppHandle, index: usize, monitor: &Monitor) -> t
             .always_on_top(true)
             .skip_taskbar(true)
             .focused(false)
-            .focusable(false)
+            .focusable(true)
             .visible(false)
             .resizable(false)
             .inner_size(width, height)
             .position(x, y)
             .build()?;
-        let _ = window.set_ignore_cursor_events(true);
     }
     if let Some(w) = app.get_webview_window(&label) {
         place_on_monitor(&w, monitor)?;
@@ -252,6 +306,7 @@ pub fn finish_startup(app: &AppHandle, settings: &Settings) -> tauri::Result<()>
 }
 
 fn open_screensaver_single(app: &AppHandle, target: MonitorTarget) -> tauri::Result<()> {
+    hide_overlay_for_screensaver(app);
     hide_blackout_windows(app);
     if app.get_webview_window(SCREENSAVER_LABEL).is_none() {
         create_screensaver_window(app)?;
@@ -264,13 +319,15 @@ fn open_screensaver_single(app: &AppHandle, target: MonitorTarget) -> tauri::Res
         let _ = w.unminimize();
         let _ = w.set_always_on_top(true);
         let _ = w.show();
-        let _ = w.set_focus();
-        let _ = w.emit("screensaver-opened", ());
+        emit_screensaver_opened(app);
+        schedule_screensaver_focus(app);
     }
     Ok(())
 }
 
 fn open_screensaver_all_monitors(app: &AppHandle) -> tauri::Result<()> {
+    hide_overlay_for_screensaver(app);
+
     let monitors = app.available_monitors()?;
     if monitors.is_empty() {
         return open_screensaver_single(app, MonitorTarget::Primary);
@@ -295,14 +352,15 @@ fn open_screensaver_all_monitors(app: &AppHandle) -> tauri::Result<()> {
                 let _ = w.unminimize();
                 let _ = w.set_always_on_top(true);
                 let _ = w.show();
-                let _ = w.set_focus();
-                let _ = w.emit("screensaver-opened", ());
             }
         } else {
             ensure_blackout_window(app, blackout_index, monitor)?;
             blackout_index += 1;
         }
     }
+
+    emit_screensaver_opened(app);
+    schedule_screensaver_focus(app);
 
     // Hide blackouts that are no longer needed (monitor count shrunk).
     for label in app.webview_windows().keys().cloned().collect::<Vec<_>>() {
@@ -331,9 +389,16 @@ pub fn open_screensaver(app: &AppHandle) -> tauri::Result<()> {
 pub fn close_screensaver(app: &AppHandle) -> tauri::Result<()> {
     if let Some(w) = app.get_webview_window(SCREENSAVER_LABEL) {
         let _ = w.set_fullscreen(false);
+        let _ = w.set_always_on_top(false);
         let _ = w.hide();
     }
     hide_blackout_windows(app);
+
+    let settings = app.state::<crate::AppState>().settings.get();
+    if settings.overlay_enabled {
+        let _ = set_overlay_visible(app, true);
+    }
+    ensure_main_visible(app);
     Ok(())
 }
 

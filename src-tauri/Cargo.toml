@@ -1,6 +1,6 @@
 [package]
 name = "athena"
-version = "1.0.1"
+version = "1.0.3"
 description = "Athena — Windows music visualizer and kinetic lyrics"
 authors = ["DragonzEMP"]
 edition = "2024"

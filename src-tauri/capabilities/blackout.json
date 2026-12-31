@@ -16,6 +16,7 @@
     "core:event:allow-listen",
     "allow-get-settings",
     "allow-subscribe-audio-frames",
-    "allow-get-now-playing"
+    "allow-get-now-playing",
+    "allow-close-screensaver"
   ]
 }

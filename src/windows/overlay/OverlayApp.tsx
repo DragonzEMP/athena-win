@@ -31,6 +31,7 @@ export function OverlayApp() {
         thickness={settings?.glowThickness ?? 0.5}
         blurAmt={settings?.glowBlur ?? 0.5}
         reactivity={reactivity}
+        rgbMode={settings?.glowRgb ?? false}
       />
     </div>
   );

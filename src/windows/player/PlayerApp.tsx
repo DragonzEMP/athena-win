@@ -12,6 +12,7 @@ import { useSettings } from "../../hooks/useSettings";
 import { resolveArtworkSrc } from "../../lib/artworkUrl";
 import {
   audioStatus,
+  closeScreensaver,
   getMediaStatus,
   openScreensaver,
   setOverlayEnabled,
@@ -59,6 +60,16 @@ export function PlayerApp() {
   useEffect(() => {
     document.documentElement.style.setProperty("--athena-accent-live", displayHex);
   }, [displayHex]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        void closeScreensaver();
+      }
+    };
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
+  }, []);
 
   const applyPlayerSize = useCallback(() => {
     void getCurrentWindow().setSize(new LogicalSize(PLAYER_WIDTH, PLAYER_HEIGHT));

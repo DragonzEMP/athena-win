@@ -26,6 +26,7 @@ impl Default for PlayerMode {
 pub enum MonitorTarget {
     Primary,
     Cursor,
+    Secondary,
     All,
 }
 
@@ -45,6 +46,8 @@ pub struct Settings {
     pub glow_blur: f32,
     pub glow_reactivity: f32,
     pub auto_color_from_artwork: bool,
+    #[serde(default)]
+    pub glow_rgb: bool,
     pub clock_24h: bool,
     pub start_overlay_on_launch: bool,
     pub player_mode: PlayerMode,
@@ -64,6 +67,7 @@ impl Default for Settings {
             glow_blur: 0.5,
             glow_reactivity: 0.7,
             auto_color_from_artwork: true,
+            glow_rgb: false,
             clock_24h: true,
             start_overlay_on_launch: true,
             player_mode: PlayerMode::default(),
@@ -84,6 +88,7 @@ pub struct SettingsPatch {
     pub glow_blur: Option<f32>,
     pub glow_reactivity: Option<f32>,
     pub auto_color_from_artwork: Option<bool>,
+    pub glow_rgb: Option<bool>,
     pub clock_24h: Option<bool>,
     pub start_overlay_on_launch: Option<bool>,
     pub player_mode: Option<PlayerMode>,
@@ -159,6 +164,9 @@ impl SettingsStore {
             }
             if let Some(v) = patch.auto_color_from_artwork {
                 guard.auto_color_from_artwork = v;
+            }
+            if let Some(v) = patch.glow_rgb {
+                guard.glow_rgb = v;
             }
             if let Some(v) = patch.player_mode {
                 guard.player_mode = v;
